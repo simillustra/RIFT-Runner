@@ -84,3 +84,7 @@ Current resources intentionally reference the canonical clip IDs `idle`, `move`,
 | D5 Integration | Animation-ready actor and no-rig fallback | Actor loads with/without rig |
 | D6 Hero profiles | Vanguard, Phantom, Cipher profiles | All profiles validate |
 | D7 Validation | Asset-contract CI plus production visual/device evidence | RR-004 acceptance checklist satisfied |
+
+## D7.2 production onboarding
+
+The opt-in `VanguardRigBuilder` assembles the base actor from the owner-supplied local rig. It validates the complete source set, copies/remaps skeletal pose tracks, normalizes horizontal hips translation, and installs a production-only profile. Shared graph direction points use explicit mappings when present and the canonical move fallback otherwise. See [D7.2](../backlog/RR-004-D7.2-vanguard-integration.md).
