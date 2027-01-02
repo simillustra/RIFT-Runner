@@ -6,6 +6,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "scripts/qa/prepare_mobile_animation_qa.py"
@@ -59,6 +60,8 @@ class PreparationTests(unittest.TestCase):
         qa.prepare(self.root, self.output, "HEAD")
         staged = (self.output / "project.godot").read_text()
         self.assertIn(f'run/main_scene="{qa.SCENE}"', staged)
+        self.assertIn(f'config/icon="{qa.QA_ICON}"', staged)
+        self.assertTrue((self.output / qa.QA_ICON.removeprefix("res://")).is_file())
         self.assertIn('build_commit="' + self.git("rev-parse", "HEAD"), staged)
         self.assertNotIn("uncommitted edit", staged)
         self.assertEqual(self.project.read_text(), original + "\n# uncommitted edit")
@@ -72,6 +75,24 @@ class PreparationTests(unittest.TestCase):
         second = Path(self.temp.name) / "stage2"
         qa.prepare(self.root, second, "HEAD")
         self.assertEqual(manifest, json.loads((second / "qa_asset_manifest.json").read_text()))
+
+    def test_qa_icon_is_staged_and_resolves(self) -> None:
+        original = self.project.read_text()
+        self.project.write_text(original.replace("[application]\n", '[application]\nconfig/icon="res://old_icon.png"\n'))
+        self.git("add", "project.godot")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@local", "commit", "-qm", "existing icon")
+        qa.prepare(self.root, self.output, "HEAD")
+        staged = (self.output / "project.godot").read_text()
+        self.assertEqual(staged.count("config/icon="), 1)
+        self.assertIn(f'config/icon="{qa.QA_ICON}"', staged)
+        icon = self.output / qa.QA_ICON.removeprefix("res://")
+        svg = ET.parse(icon).getroot()
+        self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
+        self.assertEqual(svg.attrib["width"], "192")
+        self.assertIn('config/icon="res://old_icon.png"', self.project.read_text())
+        self.assertFalse((self.root / qa.QA_ICON.removeprefix("res://")).exists())
+        manifest = json.loads((self.output / "qa_asset_manifest.json").read_text())
+        self.assertTrue(all(item["path"] != qa.QA_ICON.removeprefix("res://") for item in manifest["files"]))
 
     def test_missing_asset_fails_without_stage(self) -> None:
         (self.root / qa.ASSETS / "phantom/model/phantom.fbx").unlink()
