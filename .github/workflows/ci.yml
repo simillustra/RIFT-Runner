@@ -40,6 +40,8 @@ jobs:
         run: godot --headless --path . --script res://tests/animation_production_rig_validator_d7_test.gd
       - name: Run RR-004 D7.2 Vanguard onboarding contract suite
         run: godot --headless --path . --script res://tests/vanguard_rig_builder_d72_test.gd
+      - name: Run RR-004 D7.3 Phantom onboarding contract suite
+        run: godot --headless --path . --script res://tests/phantom_rig_builder_d73_test.gd
       - name: Run hero animation profile test suite
         run: godot --headless --path . --script res://tests/hero_animation_profile_test.gd
       - name: Run animation asset-contract validation suite

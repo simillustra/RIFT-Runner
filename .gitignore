@@ -48,3 +48,6 @@ Thumbs.db
 
 # RR-004 D7.2: owner-supplied local source pack and generated FBX imports
 /game/assets/characters/vanguard/
+
+# RR-004 D7.3: owner-supplied local Phantom source pack
+/game/assets/characters/phantom/

@@ -88,3 +88,7 @@ Current resources intentionally reference the canonical clip IDs `idle`, `move`,
 ## D7.2 production onboarding
 
 The opt-in `VanguardRigBuilder` assembles the base actor from the owner-supplied local rig. It validates the complete source set, copies/remaps skeletal pose tracks, normalizes horizontal hips translation, and installs a production-only profile. Shared graph direction points use explicit mappings when present and the canonical move fallback otherwise. See [D7.2](../backlog/RR-004-D7.2-vanguard-integration.md).
+
+## D7.3 shared hero assembly
+
+`HeroRigBuilder` now owns the same-rig assembly contract used by both hero wrappers. The standard 22 required clip paths and hero-specific optional paths are explicit; duplicate basenames in different directories may map to distinct clip IDs. Vanguard and Phantom keep independent production profiles. See [D7.3](../backlog/RR-004-D7.3-phantom-integration.md).
