@@ -9,9 +9,11 @@ const PROFILE_PATH := "res://game/resources/animation_profiles/vanguard_producti
 const HERO_PATH := "res://game/resources/characters/heroes/vanguard.tres"
 const HIP_BONE := HeroRigBuilder.HIP_BONE
 const LOOPING := HeroRigBuilder.LOOPING
+# Mesh labels in this FBX are swapped; only confirmed accessory materials are safe.
+const EQUIPMENT_MATERIALS := ["Bow_MAT", "Arrow_MAT"]
 
 static func create_actor(errors: PackedStringArray, asset_root: String = ASSET_ROOT) -> CharacterActor:
-	return HeroRigBuilder.create_actor(errors, asset_root, MODEL_FILE, load(HERO_PATH) as CharacterDefinition, load(PROFILE_PATH) as AnimationProfile, "VanguardVisual", HeroRigBuilder.standard_clip_files("Idle.fbx", "ability_bulwark"), {}, PackedStringArray(["Bow", "Arrow"]))
+	return HeroRigBuilder.create_actor(errors, asset_root, MODEL_FILE, load(HERO_PATH) as CharacterDefinition, load(PROFILE_PATH) as AnimationProfile, "VanguardVisual", HeroRigBuilder.standard_clip_files("Idle.fbx", "ability_bulwark"), {}, PackedStringArray(EQUIPMENT_MATERIALS))
 
 
 ## Kept for compatibility with D7.2 tests and callers.

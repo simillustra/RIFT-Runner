@@ -15,6 +15,27 @@ func _run() -> void:
 		quit(1)
 		return
 	var rig := actor.get_node("VanguardVisual") as Node3D
+	# Validate actual geometry by material, not unreliable FBX mesh labels.
+	var expected_body := PackedStringArray(["Akai_MAT1", "Body_MAT1", "EyeSpec_MAT1", "phong1"])
+	var seen_body := PackedStringArray()
+	var seen_equipment := PackedStringArray()
+	for node: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		for surface: int in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			if material == null:
+				continue
+			var material_name := material.resource_name
+			if expected_body.has(material_name):
+				seen_body.append(material_name)
+				_check(instance.visible, "actual body/face/clothing visible: " + material_name)
+			elif VanguardRigBuilder.EQUIPMENT_MATERIALS.has(material_name):
+				seen_equipment.append(material_name)
+				_check(not instance.visible, "actual accessory hidden: " + material_name)
+	for material_name: String in expected_body:
+		_check(seen_body.has(material_name), "required body surface present: " + material_name)
+	for material_name: String in VanguardRigBuilder.EQUIPMENT_MATERIALS:
+		_check(seen_equipment.has(material_name), "equipment surface identified: " + material_name)
 	var player := rig.get_node("AnimationPlayer") as AnimationPlayer
 	var tree := rig.get_node("AnimationTree") as AnimationTree
 	_check(player.get_animation_list().size() == 23, "22 source clips plus canonical move alias")

@@ -40,3 +40,7 @@ D7.5 adds actual AnimationTree playback tests with animated skeleton fixtures in
 ## D7.6 QA instrumentation and packaging
 
 The [D7.6 mobile QA runbook](RR-004-D7.6-MOBILE-QA.md) provides private build staging, touch review, 60s / five-minute soak measurements, local JSON and lifecycle interruption handling. Local source-only fixtures and the private 36 MiB packaged-resource smoke passed for all three heroes. Android export was attempted but blocked by absent templates and SDK configuration; iOS export and physical devices were unavailable. All physical-device and rendered rows remain **Not tested**. Attach nine 60s and nine 5m reports at minimum if three device tiers each test all three heroes (additional devices as approved). See [D7.6 implementation and limitations](../backlog/RR-004-D7.6-mobile-validation.md).
+
+## Vanguard visibility remediation
+
+Owner desktop preview showed missing torso and legs despite a successful headless smoke. The supplied FBX assigns misleading node names: `Erika_Archer_Arrow_Mesh` has the body material `Akai_MAT1`, and `Erika_Archer_Body_Mesh` has `Bow_MAT`. The renderer-independent fix hides only meshes wholly composed of exactly `Bow_MAT` or `Arrow_MAT`; body, face, clothing, unknown and mixed surfaces are preserved. The synthetic and owner-only rig tests now check mesh visibility explicitly. Rebuild the isolated QA project from the fixed commit and inspect all four angles before marking rendered acceptance. Physical device evidence remains open.

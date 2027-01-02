@@ -40,7 +40,7 @@ static func standard_clip_files(idle_file: String, ability: String) -> Dictionar
 
 ## The caller owns the returned actor. On unavailable/invalid assets a playable
 ## no-rig actor is returned, with actionable errors; no partial rig is attached.
-static func create_actor(errors: PackedStringArray, asset_root: String, model_file: String, hero: CharacterDefinition, profile: AnimationProfile, visual_name: String, required_files: Dictionary, optional_files: Dictionary = {}, hidden_mesh_tokens: PackedStringArray = PackedStringArray(), retarget_source_only_bones: PackedStringArray = PackedStringArray()) -> CharacterActor:
+static func create_actor(errors: PackedStringArray, asset_root: String, model_file: String, hero: CharacterDefinition, profile: AnimationProfile, visual_name: String, required_files: Dictionary, optional_files: Dictionary = {}, hidden_equipment_materials: PackedStringArray = PackedStringArray(), retarget_source_only_bones: PackedStringArray = PackedStringArray()) -> CharacterActor:
 	var actor_scene := load(ACTOR_PATH) as PackedScene
 	if actor_scene == null:
 		errors.append("CharacterActor scene could not load: " + ACTOR_PATH)
@@ -122,11 +122,7 @@ static func create_actor(errors: PackedStringArray, asset_root: String, model_fi
 	var capsule := actor.get_node("CollisionShape3D") as CollisionShape3D
 	var shape := capsule.shape as CapsuleShape3D
 	rig.position.y = capsule.position.y - shape.height * 0.5
-	for mesh: Node in rig.find_children("*", "MeshInstance3D", true, false):
-		for token: String in hidden_mesh_tokens:
-			if token in String(mesh.name):
-				(mesh as MeshInstance3D).visible = false
-				break
+	hide_equipment_meshes(rig, hidden_equipment_materials)
 	actor.add_child(rig)
 	var tree := AnimationTree.new()
 	tree.name = "AnimationTree"
@@ -246,3 +242,23 @@ static func copy_clip(source: Animation, source_root: Node, source_skeleton: Ske
 		errors.append("No target pose tracks remain: " + String(name))
 		return null
 	return clip
+
+
+## Imported FBX node labels can be unrelated to their skin geometry. Hide
+## only meshes whose EVERY active surface is an explicitly approved equipment
+## material. Unknown, empty or mixed body/equipment surfaces stay visible.
+static func hide_equipment_meshes(rig: Node3D, equipment_materials: PackedStringArray) -> void:
+	if rig == null or equipment_materials.is_empty():
+		return
+	for node: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		if instance.mesh == null or instance.mesh.get_surface_count() == 0:
+			continue
+		var equipment_only := true
+		for surface: int in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			if material == null or not equipment_materials.has(material.resource_name):
+				equipment_only = false
+				break
+		if equipment_only:
+			instance.visible = false
