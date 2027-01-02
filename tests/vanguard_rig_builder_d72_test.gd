@@ -9,7 +9,10 @@ func _run() -> void:
 	var errors := PackedStringArray()
 	var actor := VanguardRigBuilder.create_actor(errors, "res://tests/no_vanguard_assets")
 	_check(actor != null and not errors.is_empty(), "missing source pack returns actionable diagnostic")
-	_check(actor.definition.character_id == &"vanguard", "fallback preserves Vanguard definition")
+	if actor == null:
+		quit(1)
+		return
+	_check(actor.definition != null and actor.definition.character_id == &"vanguard", "fallback preserves Vanguard definition")
 	root.add_child(actor)
 	_check(not (actor.get_node("AnimationIntegration") as CharacterAnimationIntegration).is_integration_enabled(), "no-rig actor remains playable without partial integration")
 	actor.queue_free()
@@ -53,7 +56,15 @@ func _run() -> void:
 	target_root.free()
 
 	var profile := load("res://game/resources/animation_profiles/vanguard_production_profile.tres") as AnimationProfile
+	_check(profile != null, "production profile loads as AnimationProfile")
+	if profile == null:
+		quit(1)
+		return
 	var graph := CharacterAnimationGraph.create_state_machine(profile)
+	_check(graph != null, "production graph created")
+	if graph == null:
+		quit(1)
+		return
 	var blend := graph.get_node(CharacterAnimationGraph.STATE_MOVE) as AnimationNodeBlendSpace2D
 	var expected := [&"idle", &"move_forward", &"move_backward", &"move_left", &"move_right"]
 	for i: int in range(expected.size()):

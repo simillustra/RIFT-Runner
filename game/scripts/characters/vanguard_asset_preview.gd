@@ -9,8 +9,9 @@ var _selected: int = 0
 func _ready() -> void:
 	var errors := PackedStringArray()
 	_actor = VanguardRigBuilder.create_actor(errors)
-	if not errors.is_empty():
-		_actor.free()
+	if _actor == null or not errors.is_empty():
+		if _actor != null:
+			_actor.free()
 		_actor = null
 		_status.text = "Vanguard pack unavailable: " + "; ".join(errors)
 		return

@@ -14,6 +14,7 @@ RIFT RUNNERS is a mobile-first third-person 3D action-survival runner. Read [the
 8. Never commit secrets, signing keys, generated exports, imported assets or machine-specific editor state.
 9. Add/update tests for behavior changes. Never claim a test/export/device build passed unless actually run.
 10. Update docs and record limitations whenever architecture, setup or acceptance behavior changes.
+11. Check GitHub Actions for the exact submitted commit, inspect failed job logs, fix in the affected branch and check the new run before declaring CI passed or starting dependent work. Pending/cancelled runs are not acceptance. Keep headless steps and jobs bounded; never weaken tests to obtain green CI.
 
 ## GDScript conventions
 Use explicit types for public APIs; snake_case for files/methods/variables/signals; PascalCase for classes. Keep Resources data-focused and Nodes behavior-focused. Validate external data, handle errors explicitly, and keep scenes focused.

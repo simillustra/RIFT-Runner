@@ -5,9 +5,9 @@ class_name VanguardRigBuilder
 
 const ASSET_ROOT := "res://game/assets/characters/vanguard"
 const MODEL_FILE := "model/vanguard.fbx"
-const PROFILE := preload("res://game/resources/animation_profiles/vanguard_production_profile.tres")
-const HERO := preload("res://game/resources/characters/heroes/vanguard.tres")
-const ACTOR := preload("res://game/scenes/characters/character_actor.tscn")
+const PROFILE_PATH := "res://game/resources/animation_profiles/vanguard_production_profile.tres"
+const HERO_PATH := "res://game/resources/characters/heroes/vanguard.tres"
+const ACTOR_PATH := "res://game/scenes/characters/character_actor.tscn"
 const HIP_BONE := &"mixamorig_Hips"
 const CLIPS := {
 	"Idle.fbx": "idle",
@@ -41,8 +41,24 @@ const LOOPING := ["idle", "walk", "move_forward", "move_backward", "move_left", 
 ## The caller owns the returned actor. On unavailable/invalid assets a playable
 ## no-rig actor is returned, with actionable errors; no partial rig is attached.
 static func create_actor(errors: PackedStringArray, asset_root: String = ASSET_ROOT) -> CharacterActor:
-	var actor := ACTOR.instantiate() as CharacterActor
-	actor.definition = HERO
+	var actor_scene := load(ACTOR_PATH) as PackedScene
+	if actor_scene == null:
+		errors.append("CharacterActor scene could not load: " + ACTOR_PATH)
+		return null
+	var instance := actor_scene.instantiate()
+	var actor := instance as CharacterActor
+	if actor == null:
+		if instance != null:
+			instance.free()
+		errors.append("CharacterActor scene has an invalid root type.")
+		return null
+	# Load scripted resources at runtime, after class registration (Godot 4.4.1).
+	var hero := load(HERO_PATH) as CharacterDefinition
+	var profile := load(PROFILE_PATH) as AnimationProfile
+	if hero == null or profile == null or hero.character_id != profile.profile_id:
+		errors.append("Vanguard definition or production profile did not load with its expected script type.")
+		return actor
+	actor.definition = hero
 	var model_path := asset_root.path_join(MODEL_FILE)
 	if not ResourceLoader.exists(model_path, "PackedScene"):
 		errors.append("Vanguard model missing or not imported: " + model_path)
@@ -92,7 +108,7 @@ static func create_actor(errors: PackedStringArray, asset_root: String = ASSET_R
 		errors.append("Could not attach Vanguard animation library.")
 		rig.free()
 		return actor
-	var rig_errors := AnimationRigValidator.validate_rig(rig, player, skeleton, PROFILE, &"humanoid_vanguard")
+	var rig_errors := AnimationRigValidator.validate_rig(rig, player, skeleton, profile, &"humanoid_vanguard")
 	if not rig_errors.is_empty():
 		errors.append_array(rig_errors)
 		rig.free()
@@ -113,7 +129,7 @@ static func create_actor(errors: PackedStringArray, asset_root: String = ASSET_R
 	tree.anim_player = tree.get_path_to(player)
 	tree.root_node = tree.get_path_to(rig)
 	var integration := actor.get_node("AnimationIntegration") as CharacterAnimationIntegration
-	integration.animation_profile = PROFILE
+	integration.animation_profile = profile
 	integration.animation_player_path = integration.get_path_to(player)
 	integration.animation_tree_path = integration.get_path_to(tree)
 	(actor.get_node("VisualPlaceholder") as MeshInstance3D).visible = false
