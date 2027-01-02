@@ -102,7 +102,9 @@ static func create_actor(errors: PackedStringArray, asset_root: String, model_fi
 			rig.free()
 			return actor
 	# Canonical move alias keeps existing graph/profile contracts intact.
-	if not library.has_animation(&"move_forward") or library.add_animation(&"move", library.get_animation(&"move_forward")) != OK:
+	# Godot 4.4.1 caches animation tracks by Resource identity. A shared
+	# Resource under two keys causes duplicate mixer-cache diagnostics.
+	if not library.has_animation(&"move_forward") or library.add_animation(&"move", library.get_animation(&"move_forward").duplicate() as Animation) != OK:
 		errors.append("Could not register canonical move alias.")
 		rig.free()
 		return actor

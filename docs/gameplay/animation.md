@@ -23,8 +23,12 @@ The locomotion BlendSpace2D uses actor-local planar velocity. X negative/positiv
 
 ## Hero profiles
 
-Vanguard, Phantom and Cipher use the shared controller and separate AnimationProfile resources. Final rig/retargeting decisions are deferred until production animation assets are selected and usage rights confirmed.
+Vanguard, Phantom and Cipher use the shared controller and separate AnimationProfile resources. Separate production profiles map supplied directional clips. Source asset rights and rendered quality remain pending.
 
 ## Validation
 
-See the technical design for movement contract, state graph, fallback rules, test matrix and milestones. No production animation clips are claimed to exist until committed and verified.
+See the technical design for movement contract, state graph, fallback rules, test matrix and milestones. Supplied local rig packs have been verified headlessly; their source files are intentionally not committed. Rendered and device evidence remains required.
+
+## D7.5 directional playback
+
+Runtime Move blends in the five-point diamond: velocity magnitude relative to reference speed weights idle versus locomotion, diagonals preserve their component ratio, and actual Tree playback is advanced at the bounded profile rate. Normal transitions crossfade; a newly authoritative state can interrupt an in-flight fade to avoid stale state playback. See [D7.5 implementation and evidence](../backlog/RR-004-D7.5-directional-transitions.md) for the preview and limitations.

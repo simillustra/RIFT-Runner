@@ -20,7 +20,7 @@ state_clips = {
 &"falling": &"falling",
 &"landing": &"landing"
 }
-required_states = Array[StringName]([&"idle", &"move", &"rising", &"falling", &"landing"])
+required_states = Array[StringName]([&"idle", &"move", &"move_forward", &"move_backward", &"move_left", &"move_right", &"jump_start", &"rising", &"falling", &"landing", &"hit_react"])
 fallback_clip = &"idle"
 idle_enter_speed = 0.12
 idle_exit_speed = 0.2
