@@ -86,10 +86,10 @@ static func _create_move_blend_space(profile: AnimationProfile) -> AnimationNode
 	blend_space.max_space = Vector2(1.0, 1.0)
 	blend_space.snap = Vector2(0.05, 0.05)
 	blend_space.add_blend_point(_animation_node(profile.get_clip(&"idle")), MOVE_BLEND_IDLE_POINT)
-	blend_space.add_blend_point(_animation_node(profile.get_clip(&"move")), MOVE_BLEND_FORWARD_POINT)
-	blend_space.add_blend_point(_animation_node(profile.get_clip(&"move")), MOVE_BLEND_BACKWARD_POINT)
-	blend_space.add_blend_point(_animation_node(profile.get_clip(&"move")), MOVE_BLEND_LEFT_POINT)
-	blend_space.add_blend_point(_animation_node(profile.get_clip(&"move")), MOVE_BLEND_RIGHT_POINT)
+	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_forward")), MOVE_BLEND_FORWARD_POINT)
+	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_backward")), MOVE_BLEND_BACKWARD_POINT)
+	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_left")), MOVE_BLEND_LEFT_POINT)
+	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_right")), MOVE_BLEND_RIGHT_POINT)
 	return blend_space
 
 static func _animation_node(clip_name: StringName) -> AnimationNodeAnimation:

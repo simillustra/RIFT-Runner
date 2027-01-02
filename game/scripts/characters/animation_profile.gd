@@ -7,6 +7,10 @@ const KNOWN_STATES: Array[StringName] = [
 	&"idle",
 	&"start",
 	&"move",
+	&"move_forward",
+	&"move_backward",
+	&"move_left",
+	&"move_right",
 	&"stop",
 	&"jump_start",
 	&"rising",
@@ -100,3 +104,9 @@ func get_playback_rate(planar_speed: float) -> float:
 		return playback_rate_min
 	var normalized_speed := maxf(planar_speed, 0.0) / reference_move_speed
 	return clampf(normalized_speed, playback_rate_min, playback_rate_max)
+
+## Older profiles retain the canonical move clip when directional clips are absent.
+func get_directional_clip(state_name: StringName) -> StringName:
+	if state_clips.has(state_name) and StringName(state_clips[state_name]) != &"":
+		return StringName(state_clips[state_name])
+	return get_clip(&"move")
