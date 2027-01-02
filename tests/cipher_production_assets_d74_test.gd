@@ -8,9 +8,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var errors := PackedStringArray()
 	var actor := CipherRigBuilder.create_actor(errors)
-	_check(errors.is_empty(), "real Cipher rig assembled: " + "; ".join(errors))
-	if not errors.is_empty():
-		actor.free()
+	_check(actor != null and errors.is_empty(), "real Cipher rig assembled: " + "; ".join(errors))
+	if actor == null or not errors.is_empty():
+		if actor != null:
+			actor.free()
 		quit(1)
 		return
 	var rig := actor.get_node("CipherVisual") as Node3D

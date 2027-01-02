@@ -18,8 +18,9 @@ func _ready() -> void:
 		visual_name = "CipherVisual"
 	else:
 		_actor = VanguardRigBuilder.create_actor(errors)
-	if not errors.is_empty():
-		_actor.free()
+	if _actor == null or not errors.is_empty():
+		if _actor != null:
+			_actor.free()
 		_actor = null
 		_status.text = hero_name + " pack unavailable: " + "; ".join(errors)
 		return
