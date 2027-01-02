@@ -1,0 +1,115 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/scripts/qa/mobile_animation_qa.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/scenes/qa/directional_animation_preview.tscn" id="2"]
+
+[node name="MobileAnimationQA" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Preview" parent="." instance=ExtResource("2")]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Screen" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Heroes" type="HBoxContainer" parent="CanvasLayer/Screen"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="Vanguard" type="Button" parent="CanvasLayer/Screen/Heroes"]
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Vanguard"
+
+[node name="Phantom" type="Button" parent="CanvasLayer/Screen/Heroes"]
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Phantom"
+
+[node name="Cipher" type="Button" parent="CanvasLayer/Screen/Heroes"]
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Cipher"
+
+[node name="Status" type="Label" parent="CanvasLayer/Screen"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 90.0
+offset_right = -24.0
+offset_bottom = 185.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 2
+text = "Loading local hero rigs..."
+vertical_alignment = 0
+
+[node name="Controls" type="HBoxContainer" parent="CanvasLayer/Screen"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -94.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 10
+
+[node name="Previous" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Previous"
+
+[node name="Next" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Next"
+
+[node name="Orbit" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "View"
+
+[node name="Start" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Start 60s"
+
+[node name="Soak" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Soak 5m"
+
+[node name="Cancel" type="Button" parent="CanvasLayer/Screen/Controls"]
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Cancel"

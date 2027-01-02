@@ -36,3 +36,7 @@ For every run, record:
 The D7 CI test validates that the three profiles resolve against a known AnimationPlayer clip library and that their generated state-machine graphs reference available clips. It does not load production assets or simulate a rendered character. Manual hero and device rows must remain open until evidence is attached.
 
 D7.5 adds actual AnimationTree playback tests with animated skeleton fixtures in CI and an explicit owner-only real-pack mode. Local real-pack headless checks passed across all three heroes; see [D7.5 evidence](../backlog/RR-004-D7.5-directional-transitions.md). The preview is not rendered acceptance.
+
+## D7.6 QA instrumentation and packaging
+
+The [D7.6 mobile QA runbook](RR-004-D7.6-MOBILE-QA.md) provides private build staging, touch review, 60s / five-minute soak measurements, local JSON and lifecycle interruption handling. Local source-only fixtures and the private 36 MiB packaged-resource smoke passed for all three heroes. Android export was attempted but blocked by absent templates and SDK configuration; iOS export and physical devices were unavailable. All physical-device and rendered rows remain **Not tested**. Attach nine 60s and nine 5m reports at minimum if three device tiers each test all three heroes (additional devices as approved). See [D7.6 implementation and limitations](../backlog/RR-004-D7.6-mobile-validation.md).

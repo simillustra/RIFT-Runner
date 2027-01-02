@@ -1,4 +1,5 @@
 extends Node3D
+class_name DirectionalAnimationPreview
 ## QA-only treadmill. Drives the same runtime controller with authored movement
 ## snapshots; it does not simulate physical jumps, collision or foot locking.
 const HEROES: Array[String] = ["Vanguard", "Phantom", "Cipher"]
@@ -17,6 +18,7 @@ var _paused: bool = false
 var _actor: CharacterActor
 var _movement: CharacterMovementController
 var _controller: CharacterAnimationController
+var _last_update_usec: int = 0
 @onready var _status: Label = $CanvasLayer/Status
 
 func _ready() -> void:
@@ -61,6 +63,9 @@ func _load_hero(index: int) -> void:
 	_apply_stage(0.0)
 
 func _process(delta: float) -> void:
+	advance_preview(delta)
+
+func advance_preview(delta: float) -> void:
 	if _controller == null or _paused:
 		return
 	_elapsed += delta
@@ -91,7 +96,9 @@ func _apply_stage(delta: float) -> void:
 			vertical = -3.0
 	_actor.velocity = Vector3(direction.x * speed, vertical, -direction.y * speed)
 	_movement.is_grounded = grounded
+	var before := Time.get_ticks_usec()
 	_controller.update_animation(delta)
+	_last_update_usec = Time.get_ticks_usec() - before
 	var playback := CharacterAnimationGraph.get_playback(_controller.animation_tree)
 	var actual := playback.get_current_node() if playback != null else &"Unavailable"
 	var blend: Vector2 = _controller.animation_tree.get(String(CharacterAnimationGraph.MOVE_BLEND_PARAMETER_PATH))
@@ -122,3 +129,53 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if _controller != null:
 				_apply_stage(0.0)
 		KEY_R: _load_hero(_hero_index)
+
+## QA API; the mobile harness disables autonomous processing and drives this
+## same production rig/controller explicitly. No authoritative gameplay writes.
+func select_hero(index: int) -> bool:
+	if index < 0 or index >= HEROES.size():
+		return false
+	_load_hero(index)
+	return is_preview_ready()
+
+func is_preview_ready() -> bool:
+	return _controller != null and is_instance_valid(_actor)
+
+func current_hero() -> String:
+	return HEROES[_hero_index]
+
+func current_stage() -> int:
+	return _stage_index
+
+func current_stage_name() -> String:
+	return STAGES[_stage_index]
+
+func last_update_usec() -> int:
+	return _last_update_usec
+
+func step_stage(offset: int) -> void:
+	if is_preview_ready():
+		_select_stage(offset)
+		_apply_stage(1.0 / 60.0)
+
+func reset_sequence() -> void:
+	_stage_index = 0
+	_elapsed = 0.0
+	_paused = false
+	if is_preview_ready():
+		_apply_stage(0.0)
+
+func disable_preview_overlay() -> void:
+	$CanvasLayer.hide()
+	set_process(false)
+	set_process_unhandled_key_input(false)
+
+func set_view_angle(index: int) -> void:
+	var camera := $Camera3D as Camera3D
+	var angle := deg_to_rad(float(posmod(index, 4)) * 90.0 + 28.0)
+	camera.position = Vector3(sin(angle) * 5.3, 0.9, cos(angle) * 5.3)
+	camera.look_at(Vector3(0, 0.08, 0))
+
+func advance_current_stage(delta: float) -> void:
+	if is_preview_ready():
+		_apply_stage(delta)
