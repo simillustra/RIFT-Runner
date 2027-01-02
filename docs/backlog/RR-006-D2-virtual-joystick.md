@@ -6,7 +6,7 @@ Implement the first guided-mode input recognizer: a reusable fixed-position virt
 
 ## Scope
 
-- Reusable `VirtualJoystick` Control script and scene.
+- Reusable `RiftVirtualJoystick` Control script and scene.
 - Single-pointer ownership with touch and optional desktop mouse input.
 - Radial deadzone, radius clamping and normalized directional output.
 - Semantic MOVE command lifecycle: STARTED, PERFORMED and CANCELED.
@@ -49,3 +49,9 @@ Implement the first guided-mode input recognizer: a reusable fixed-position virt
 
 - Depends on RR-006 D1 semantic command contract.
 - D2 implements guided movement input only. Action buttons, gesture recognizers, routing/arbitration, layout/safe-area placement and device acceptance remain later work.
+
+## Engine compatibility follow-up (RR-006 D2 / RR-004 D7.6)
+
+The global script name `VirtualJoystick` collides with a native class in Godot 4.7.2 (also observed in 4.8). The project's class is now `RiftVirtualJoystick`; the script path, scene path, scene root node name, input command contract, and gameplay behavior are unchanged. Typed callers must use the new class name. The scene-registration regression verifies the original scene instantiates the renamed class.
+
+Godot 4.4.1 remains the production/CI baseline. The separate Godot 4.7.2 compatibility job imports the project and runs the foundation smoke, mobile input contract and joystick regressions. This checks script and input compatibility, not full newer-engine gameplay or mobile-device acceptance. Record actual run results separately.

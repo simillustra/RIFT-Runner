@@ -1,5 +1,6 @@
 extends Control
-class_name VirtualJoystick
+class_name RiftVirtualJoystick
+## Project-prefixed class name avoids native VirtualJoystick collisions on newer Godot versions.
 ## Fixed-position radial joystick. Emits semantic MOVE commands only;
 ## CharacterMovementController remains the movement authority.
 
@@ -145,7 +146,7 @@ func _emit_command(phase: int) -> void:
 	if command.is_valid():
 		command_emitted.emit(command)
 	else:
-		push_error("VirtualJoystick generated an invalid MobileInputCommand: %s" % "; ".join(command.validate()))
+		push_error("RiftVirtualJoystick generated an invalid MobileInputCommand: %s" % "; ".join(command.validate()))
 
 
 func _viewport_to_local(viewport_position: Vector2) -> Vector2:

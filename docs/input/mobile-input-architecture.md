@@ -76,7 +76,7 @@ This table defines the translation boundary, not the final gesture grammar. Exac
 
 ## Guided virtual joystick (D2)
 
-- `VirtualJoystick` is a reusable `Control` scene with a fixed center and radial knob.
+- `RiftVirtualJoystick` is a reusable `Control` scene with a fixed center and radial knob.
 - It owns one pointer at a time; the first pointer to begin inside its rect owns the control until release/cancel. Additional fingers cannot steal it.
 - The output is a normalized Vector2: screen-right is +X and screen-up is +Y, matching the movement controller's local input convention.
 - Radial deadzone suppresses accidental drift; the knob clamps to the configured base radius and the output rescales the remaining travel to [0, 1].

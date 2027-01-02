@@ -8,7 +8,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var joystick := VirtualJoystick.new()
+	_test_scene_registration()
+	var joystick: RiftVirtualJoystick = RiftVirtualJoystick.new()
 	root.add_child(joystick)
 	joystick.size = Vector2(160.0, 160.0)
 	await process_frame
@@ -35,7 +36,7 @@ func _assert(condition: bool, label: String) -> void:
 		push_error("FAIL: %s" % label)
 
 
-func _test_pointer_ownership(joystick: VirtualJoystick) -> void:
+func _test_pointer_ownership(joystick: RiftVirtualJoystick) -> void:
 	_assert(joystick.begin_pointer(4, Vector2(80.0, 80.0)), "pointer inside control acquires joystick")
 	_assert(not joystick.begin_pointer(5, Vector2(80.0, 80.0)), "second pointer cannot steal active joystick")
 	_assert(not joystick.update_pointer(5, Vector2(140.0, 80.0)), "non-owner pointer cannot update joystick")
@@ -43,7 +44,7 @@ func _test_pointer_ownership(joystick: VirtualJoystick) -> void:
 	_assert(not joystick.has_active_pointer(), "release clears pointer ownership")
 
 
-func _test_deadzone_and_normalization(joystick: VirtualJoystick) -> void:
+func _test_deadzone_and_normalization(joystick: RiftVirtualJoystick) -> void:
 	joystick.begin_pointer(1, Vector2(80.0, 80.0))
 	joystick.update_pointer(1, Vector2(84.0, 80.0))
 	_assert(joystick.get_output_vector().is_zero_approx(), "deadzone suppresses small accidental movement")
@@ -52,18 +53,18 @@ func _test_deadzone_and_normalization(joystick: VirtualJoystick) -> void:
 	joystick.end_pointer(1)
 
 
-func _test_clamping_and_direction(joystick: VirtualJoystick) -> void:
+func _test_clamping_and_direction(joystick: RiftVirtualJoystick) -> void:
 	joystick.begin_pointer(2, Vector2(80.0, 80.0))
 	joystick.update_pointer(2, Vector2(1000.0, 80.0))
-	var right := joystick.get_output_vector()
+	var right: Vector2 = joystick.get_output_vector()
 	_assert(right.x > 0.99 and absf(right.y) < 0.001, "rightward drag maps to positive X and clamps at radius")
 	joystick.update_pointer(2, Vector2(80.0, 0.0))
-	var up := joystick.get_output_vector()
+	var up: Vector2 = joystick.get_output_vector()
 	_assert(up.y > 0.99 and absf(up.x) < 0.001, "upward screen drag maps to positive gameplay Y")
 	joystick.end_pointer(2)
 
 
-func _test_cancel_and_sequence(joystick: VirtualJoystick) -> void:
+func _test_cancel_and_sequence(joystick: RiftVirtualJoystick) -> void:
 	var received: Array[MobileInputCommand] = []
 	joystick.command_emitted.connect(func(command: MobileInputCommand) -> void: received.append(command))
 	joystick.begin_pointer(7, Vector2(80.0, 80.0))
@@ -79,7 +80,18 @@ func _test_cancel_and_sequence(joystick: VirtualJoystick) -> void:
 	_assert(valid, "joystick emits validated STARTED/PERFORMED/CANCELED commands with increasing sequence IDs")
 
 
-func _test_invalid_configuration(joystick: VirtualJoystick) -> void:
+func _test_invalid_configuration(joystick: RiftVirtualJoystick) -> void:
 	joystick.source_id = &""
 	_assert(not joystick.begin_pointer(9, Vector2(80.0, 80.0)), "empty source ID disables pointer acquisition")
 	joystick.source_id = &"joystick_primary"
+
+
+func _test_scene_registration() -> void:
+	var packed: PackedScene = load("res://game/scenes/ui/virtual_joystick.tscn") as PackedScene
+	_assert(packed != null, "joystick scene resource loads")
+	if packed == null:
+		return
+	var instance: Node = packed.instantiate()
+	_assert(instance is RiftVirtualJoystick, "existing scene resolves the project-prefixed joystick class")
+	_assert(instance.name == &"VirtualJoystick", "existing scene root node name remains compatible")
+	instance.free()
