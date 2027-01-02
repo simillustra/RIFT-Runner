@@ -1,6 +1,6 @@
 extends RefCounted
 class_name HeroRigBuilder
-## RR-004 D7.3 shared, offline and transactional same-rig asset assembly.
+## RR-004 D7.3 shared, offline and transactional asset assembly; strict same-rig by default.
 ## Hero-specific wrappers provide identity, file manifests and preview choices.
 
 const ACTOR := preload("res://game/scenes/characters/character_actor.tscn")
@@ -40,7 +40,7 @@ static func standard_clip_files(idle_file: String, ability: String) -> Dictionar
 
 ## The caller owns the returned actor. On unavailable/invalid assets a playable
 ## no-rig actor is returned, with actionable errors; no partial rig is attached.
-static func create_actor(errors: PackedStringArray, asset_root: String, model_file: String, hero: CharacterDefinition, profile: AnimationProfile, visual_name: String, required_files: Dictionary, optional_files: Dictionary = {}, hidden_mesh_tokens: PackedStringArray = PackedStringArray()) -> CharacterActor:
+static func create_actor(errors: PackedStringArray, asset_root: String, model_file: String, hero: CharacterDefinition, profile: AnimationProfile, visual_name: String, required_files: Dictionary, optional_files: Dictionary = {}, hidden_mesh_tokens: PackedStringArray = PackedStringArray(), retarget_source_only_bones: PackedStringArray = PackedStringArray()) -> CharacterActor:
 	var actor := ACTOR.instantiate() as CharacterActor
 	actor.definition = hero
 	if hero == null or profile == null or hero.character_id != profile.profile_id:
@@ -80,7 +80,7 @@ static func create_actor(errors: PackedStringArray, asset_root: String, model_fi
 	for file_variant: Variant in required_files.keys():
 		var file_name := String(file_variant)
 		var path := asset_root.path_join("animations").path_join(file_name)
-		if not _add_source_clip(path, StringName(required_files[file_variant]), rig, skeleton, library, errors):
+		if not _add_source_clip(path, StringName(required_files[file_variant]), rig, skeleton, library, errors, retarget_source_only_bones):
 			rig.free()
 			return actor
 	for file_variant: Variant in optional_files.keys():
@@ -88,7 +88,7 @@ static func create_actor(errors: PackedStringArray, asset_root: String, model_fi
 		var path := asset_root.path_join("animations").path_join(file_name)
 		if not FileAccess.file_exists(path) and not ResourceLoader.exists(path, "PackedScene"):
 			continue
-		if not _add_source_clip(path, StringName(optional_files[file_variant]), rig, skeleton, library, errors):
+		if not _add_source_clip(path, StringName(optional_files[file_variant]), rig, skeleton, library, errors, retarget_source_only_bones):
 			rig.free()
 			return actor
 	# Canonical move alias keeps existing graph/profile contracts intact.
@@ -151,7 +151,7 @@ static func _same_hierarchy(source: Skeleton3D, target: Skeleton3D) -> bool:
 	return true
 
 
-static func _add_source_clip(path: String, name: StringName, rig: Node3D, skeleton: Skeleton3D, library: AnimationLibrary, errors: PackedStringArray) -> bool:
+static func _add_source_clip(path: String, name: StringName, rig: Node3D, skeleton: Skeleton3D, library: AnimationLibrary, errors: PackedStringArray, retarget_source_only_bones: PackedStringArray) -> bool:
 	if not ResourceLoader.exists(path, "PackedScene"):
 		errors.append("Missing or unimported animation: " + path)
 		return false
@@ -162,7 +162,8 @@ static func _add_source_clip(path: String, name: StringName, rig: Node3D, skelet
 	var source := source_scene.instantiate()
 	var source_skeleton := _one_skeleton(source)
 	var players := source.find_children("*", "AnimationPlayer", true, false)
-	if not _same_hierarchy(source_skeleton, skeleton) or players.size() != 1:
+	var compatible := _same_hierarchy(source_skeleton, skeleton) if retarget_source_only_bones.is_empty() else HeroPoseRetargeter.compatible(source_skeleton, skeleton, retarget_source_only_bones)
+	if not compatible or players.size() != 1:
 		errors.append("Incompatible skeleton hierarchy or ambiguous player: " + path)
 		source.free()
 		return false
@@ -178,7 +179,7 @@ static func _add_source_clip(path: String, name: StringName, rig: Node3D, skelet
 		return false
 	var source_clip := source_player.get_animation(candidates[0])
 	var source_root := source_player.get_node_or_null(source_player.root_node)
-	var clip := copy_clip(source_clip, source_root, source_skeleton, rig, skeleton, name, errors)
+	var clip := copy_clip(source_clip, source_root, source_skeleton, rig, skeleton, name, errors, retarget_source_only_bones)
 	source.free()
 	if clip == null:
 		return false
@@ -191,22 +192,37 @@ static func _add_source_clip(path: String, name: StringName, rig: Node3D, skelet
 ## Copies, validates and remaps only skeletal pose tracks. Horizontal pelvis
 ## displacement is locked at target rest; the vertical pose and rotations remain.
 ## Does not modify the imported resource or create gameplay/event tracks.
-static func copy_clip(source: Animation, source_root: Node, source_skeleton: Skeleton3D, rig: Node3D, skeleton: Skeleton3D, name: StringName, errors: PackedStringArray) -> Animation:
+static func copy_clip(source: Animation, source_root: Node, source_skeleton: Skeleton3D, rig: Node3D, skeleton: Skeleton3D, name: StringName, errors: PackedStringArray, retarget_source_only_bones: PackedStringArray = PackedStringArray()) -> Animation:
 	if source == null or source_root == null or source_skeleton == null or skeleton == null or source.length <= 0.0 or source.get_track_count() == 0:
 		errors.append("Empty or invalid source clip: " + String(name))
+		return null
+	var use_retarget := not retarget_source_only_bones.is_empty()
+	if use_retarget and not HeroPoseRetargeter.compatible(source_skeleton, skeleton, retarget_source_only_bones):
+		errors.append("Retarget hierarchy rejected: " + String(name))
 		return null
 	var clip := source.duplicate(true) as Animation
 	clip.resource_name = String(name)
 	clip.loop_mode = Animation.LOOP_LINEAR if LOOPING.has(String(name)) else Animation.LOOP_NONE
 	var skeleton_path := String(rig.get_path_to(skeleton))
-	for index: int in range(clip.get_track_count()):
+	for index: int in range(clip.get_track_count() - 1, -1, -1):
 		var path := clip.track_get_path(index)
 		var track_type := clip.track_get_type(index)
 		var bone := String(path.get_subname(0)) if path.get_subname_count() == 1 else ""
 		var target_bone := skeleton.find_bone(bone)
+		var source_bone := source_skeleton.find_bone(bone)
 		var source_node := source_root.get_node_or_null(NodePath(String(path).get_slice(":", 0)))
-		if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D] or source_node != source_skeleton or source_skeleton.find_bone(bone) < 0 or target_bone < 0 or clip.track_get_key_count(index) == 0:
+		if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D] or source_node != source_skeleton or source_bone < 0 or clip.track_get_key_count(index) == 0:
 			errors.append("Unresolved or non-pose track in %s: %s" % [String(name), String(path)])
+			return null
+		if target_bone < 0:
+			if use_retarget and retarget_source_only_bones.has(bone):
+				# compatible() already verified this named bone is a source-only leaf.
+				clip.remove_track(index)
+				continue
+			errors.append("Missing target bone in %s: %s" % [String(name), bone])
+			return null
+		if use_retarget and not HeroPoseRetargeter.retarget_track(clip, index, source_skeleton, source_bone, skeleton, target_bone):
+			errors.append("Invalid rest-relative pose in %s: %s" % [String(name), bone])
 			return null
 		clip.track_set_path(index, NodePath(skeleton_path + ":" + bone))
 		if bone == String(HIP_BONE) and track_type == Animation.TYPE_POSITION_3D:
@@ -214,4 +230,7 @@ static func copy_clip(source: Animation, source_root: Node, source_skeleton: Ske
 			for key: int in range(clip.track_get_key_count(index)):
 				var value: Vector3 = clip.track_get_key_value(index, key)
 				clip.track_set_key_value(index, key, Vector3(rest.x, value.y, rest.z))
+	if clip.get_track_count() == 0:
+		errors.append("No target pose tracks remain: " + String(name))
+		return null
 	return clip

@@ -1,6 +1,6 @@
 extends Node3D
-## RR-004 D7.2/D7.3 local visual inspection. This QA-only scene is not the game boot path.
-@export_enum("Vanguard", "Phantom") var hero_name: String = "Vanguard"
+## RR-004 D7.2/D7.3/D7.4 local visual inspection. This QA-only scene is not the game boot path.
+@export_enum("Vanguard", "Phantom", "Cipher") var hero_name: String = "Vanguard"
 var _actor: CharacterActor
 var _player: AnimationPlayer
 var _clips := PackedStringArray()
@@ -13,6 +13,9 @@ func _ready() -> void:
 	if hero_name == "Phantom":
 		_actor = PhantomRigBuilder.create_actor(errors)
 		visual_name = "PhantomVisual"
+	elif hero_name == "Cipher":
+		_actor = CipherRigBuilder.create_actor(errors)
+		visual_name = "CipherVisual"
 	else:
 		_actor = VanguardRigBuilder.create_actor(errors)
 	if not errors.is_empty():
