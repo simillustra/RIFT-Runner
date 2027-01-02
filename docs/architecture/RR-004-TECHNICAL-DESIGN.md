@@ -92,3 +92,7 @@ The opt-in `VanguardRigBuilder` assembles the base actor from the owner-supplied
 ## D7.3 shared hero assembly
 
 `HeroRigBuilder` now owns the same-rig assembly contract used by both hero wrappers. The standard 22 required clip paths and hero-specific optional paths are explicit; duplicate basenames in different directories may map to distinct clip IDs. Vanguard and Phantom keep independent production profiles. See [D7.3](../backlog/RR-004-D7.3-phantom-integration.md).
+
+## D7.4 constrained pose retargeting
+
+Cipher uses the shared hero builder with an explicit rest-relative retarget policy for its 65-bone model and reused 67-bone clips. Only two named source-only eye leaves are permitted; the target hierarchy must otherwise match. The copied pose keys are converted between rest frames, and authoritative movement remains untouched. Vanguard and Phantom preserve same-rig copy behavior. See [D7.4](../backlog/RR-004-D7.4-cipher-integration.md).

@@ -59,6 +59,9 @@ jobs:
       - name: Run RR-004 D7.3 Phantom onboarding contract suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/phantom_rig_builder_d73_test.gd
+      - name: Run RR-004 D7.4 Cipher retargeting contract suite
+        timeout-minutes: 2
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/cipher_rig_builder_d74_test.gd
       - name: Run hero animation profile test suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/hero_animation_profile_test.gd

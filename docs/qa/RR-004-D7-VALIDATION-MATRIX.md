@@ -1,6 +1,6 @@
 # RR-004 D7 — Validation Evidence Matrix
 
-**Current status:** Vanguard and Phantom owner-supplied local asset packs passed Godot 4.8 headless rig checks; target 4.4.1 and visual/device evidence remain open. Source assets are not tracked.
+**Current status:** Vanguard, Phantom and Cipher owner-supplied local asset packs passed Godot 4.8 headless rig checks; target 4.4.1 and visual/device evidence remain open. Source assets are not tracked.
 **Automated baseline:** `tests/animation_rig_validation_test.gd` validates graph wiring with empty fixture clips. `tests/animation_production_rig_validator_d7_test.gd` validates the production rig validator against a synthetic Skeleton3D fixture; neither test is visual proof.
 
 **Asset validation tooling:** `game/scripts/characters/animation_rig_validator.gd` checks imported rig ownership, AnimationPlayer root resolution, profile/rig ID compatibility, clip availability/duration, animation track node paths and Skeleton3D bone references.
@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|
 | Vanguard | Supplied locally; FBX imported | 70 matching bones; hierarchy/pose track validation passed locally | 22 real clips + move alias | Not tested | D7.2 local headless pass; target version/visual/licensing pending |
 | Phantom | Supplied locally; FBX imported | 67 matching bones; hierarchy/pose track validation passed locally | 22 required + 2 extra real clips + move alias | Not tested | D7.3 local headless pass; target version/visual/licensing pending |
-| Cipher | Not supplied | Not tested | Fixture only | Not tested | Open |
+| Cipher | Supplied locally; FBX imported | 65 target bones; limited rest-relative retargeting of 67-bone reused clips; two explicitly approved source-only eye leaves | 22 required + 2 extra clips + move alias; Phase Shift excluded | Not tested | D7.4 local headless pass; target version/visual/licensing pending |
 
 ## Device validation
 

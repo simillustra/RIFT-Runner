@@ -51,3 +51,6 @@ Thumbs.db
 
 # RR-004 D7.3: owner-supplied local Phantom source pack
 /game/assets/characters/phantom/
+
+# RR-004 D7.4: owner-supplied local Cipher source pack
+/game/assets/characters/cipher/
