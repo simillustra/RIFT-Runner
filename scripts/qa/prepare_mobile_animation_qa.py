@@ -26,6 +26,15 @@ TRAVERSAL = ["jump_start", "rising", "falling", "falling_low", "landing", "slide
 COMBAT = ["combat_idle", "attack_light", "attack_heavy", "attack_combo", "hit_react", "stagger", "death"]
 SCENE = "res://game/scenes/qa/mobile_animation_qa.tscn"
 ASSETS = Path("game/assets/characters")
+# Internal QA placeholder; no production brand or user asset is modified.
+QA_ICON = "res://game/assets/qa/animation_qa_icon.svg"
+QA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="28" fill="#101827"/>
+  <path d="M104 15 45 107h47l-4 70 59-92h-47z" fill="#60a5fa"/>
+  <path d="M48 157h24" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M120 35h24" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+</svg>
+"""
 PRESETS = """[preset.0]
 name="Android QA"
 platform="Android"
@@ -130,6 +139,17 @@ def prepare(root: Path, output: Path, commit: str) -> None:
             raise ValueError("Selected commit does not contain the expected D7.6 project/QA scene.")
         text = text.replace('run/main_scene="res://game/scenes/bootstrap.tscn"', f'run/main_scene="{SCENE}"', 1)
         text = text.replace('config/name="RIFT RUNNERS"', 'config/name="RIFT RUNNERS Animation QA"', 1)
+        # A deterministic QA-only icon avoids Android's missing-project-icon diagnostic.
+        # Replace any existing application icon without changing the source project.
+        application, sep, tail = text.partition("[application]\n")
+        if not sep:
+            raise ValueError("Selected commit has no application section.")
+        section, next_sep, remainder = tail.partition("\n[")
+        section = re.sub(r"(?m)^config/icon=.*\n?", "", section)
+        text = application + sep + f'config/icon="{QA_ICON}"\n' + section + next_sep + remainder
+        icon = stage / QA_ICON.removeprefix("res://")
+        icon.parent.mkdir(parents=True, exist_ok=True)
+        icon.write_text(QA_ICON_SVG, encoding="utf-8")
         # Explicit landscape and touch-to-mouse for the debug QA UI only.
         text = text.replace("[display]\n", "[display]\nwindow/handheld/orientation=0\n", 1)
         if "textures/vram_compression/import_etc2_astc" not in text:
