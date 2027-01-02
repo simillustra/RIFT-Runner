@@ -62,6 +62,9 @@ jobs:
       - name: Run RR-004 D7.4 Cipher retargeting contract suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/cipher_rig_builder_d74_test.gd
+      - name: Run RR-004 D7.5 directional animation and actual transition suite
+        timeout-minutes: 2
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/animation_directional_transitions_d75_test.gd
       - name: Run hero animation profile test suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/hero_animation_profile_test.gd

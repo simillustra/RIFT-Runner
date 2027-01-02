@@ -37,6 +37,9 @@ func _ready() -> void:
 	if animation_tree.tree_root == null:
 		push_error("CharacterAnimationController could not create its AnimationTree graph.")
 		return
+	# AnimationTree, not AnimationPlayer, owns the pose. Advance it explicitly
+	# once per controller update so locomotion rate actually affects playback.
+	animation_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animation_tree.active = true
 	_initialized = true
 
@@ -70,7 +73,7 @@ func _process(delta: float) -> void:
 
 ## Public update entry point keeps state selection deterministic and directly testable.
 func update_animation(delta: float) -> void:
-	if not _initialized or delta < 0.0:
+	if not _initialized or not animation_tree.active or not is_finite(delta) or delta < 0.0:
 		return
 	if _playback == null:
 		_playback = CharacterAnimationGraph.get_playback(animation_tree)
@@ -86,10 +89,10 @@ func update_animation(delta: float) -> void:
 	var move_direction := _get_actor_local_move_direction(snapshot)
 
 	CharacterAnimationGraph.set_move_blend_position(animation_tree, move_direction)
-	_update_playback_rate(planar_speed)
-
 	var target_state := _select_state(snapshot, planar_speed, delta)
+	var rate := _update_playback_rate(planar_speed, target_state)
 	_travel_if_needed(target_state)
+	animation_tree.advance(delta * rate)
 	_was_grounded = snapshot.is_grounded
 
 
@@ -97,17 +100,20 @@ func _select_state(snapshot: CharacterAnimationState, planar_speed: float, delta
 	if _hit_react_remaining > 0.0:
 		_hit_react_remaining = maxf(_hit_react_remaining - delta, 0.0)
 		if _hit_react_remaining > 0.0:
+			_jump_start_remaining = 0.0
+			_landing_remaining = 0.0
 			return CharacterAnimationGraph.STATE_HIT_REACT
 
 	if not snapshot.is_grounded:
 		_landing_remaining = 0.0
-		if _was_grounded:
+		if _was_grounded and snapshot.vertical_velocity > 0.0:
 			_jump_start_remaining = jump_start_hold_seconds
 			return CharacterAnimationGraph.STATE_JUMP_START
-		if _jump_start_remaining > 0.0:
+		if _jump_start_remaining > 0.0 and snapshot.vertical_velocity > 0.0:
 			_jump_start_remaining = maxf(_jump_start_remaining - delta, 0.0)
 			if _jump_start_remaining > 0.0:
 				return CharacterAnimationGraph.STATE_JUMP_START
+		_jump_start_remaining = 0.0
 		return CharacterAnimationGraph.STATE_RISING if snapshot.vertical_velocity > 0.0 else CharacterAnimationGraph.STATE_FALLING
 
 	_jump_start_remaining = 0.0
@@ -127,22 +133,33 @@ func _select_state(snapshot: CharacterAnimationState, planar_speed: float, delta
 
 
 func _get_actor_local_move_direction(snapshot: CharacterAnimationState) -> Vector2:
-	if snapshot.planar_velocity.is_zero_approx():
+	if not snapshot.planar_velocity.is_finite() or snapshot.planar_velocity.is_zero_approx():
 		return Vector2.ZERO
 	var local_velocity := snapshot.facing_basis.inverse() * snapshot.planar_velocity
-	return Vector2(local_velocity.x, -local_velocity.z).limit_length(1.0)
+	var direction := Vector2(local_velocity.x, -local_velocity.z)
+	# The five blend points form a diamond, not a disk. Radially project
+	# onto that diamond so diagonal intent retains its component ratio.
+	var weight := clampf(snapshot.planar_velocity.length() / animation_profile.reference_move_speed, 0.0, 1.0)
+	var diamond_length := absf(direction.x) + absf(direction.y)
+	return Vector2.ZERO if is_zero_approx(diamond_length) else direction * (weight / diamond_length)
 
 
-func _update_playback_rate(planar_speed: float) -> void:
-	if animation_player == null:
-		return
-	animation_player.speed_scale = 1.0 if planar_speed <= animation_profile.idle_exit_speed else animation_profile.get_playback_rate(planar_speed)
-
+func _update_playback_rate(planar_speed: float, target_state: StringName) -> float:
+	var rate := animation_profile.get_playback_rate(planar_speed) if target_state == CharacterAnimationGraph.STATE_MOVE else 1.0
+	# Preserve the existing public player speed observation; Tree.advance()
+	# is the actual clock, and one-shot traversal/reaction clips stay at 1x.
+	animation_player.speed_scale = rate
+	return rate
 
 func _travel_if_needed(state_name: StringName) -> void:
 	if state_name == _current_state:
 		return
-	_playback.travel(String(state_name))
+	# Godot defers travel while a fade is in progress. A newer physics
+	# observation must win, rather than queueing a stale transition.
+	if _current_state.is_empty() or not _playback.get_fading_from_node().is_empty() or _playback.get_current_node() != _current_state:
+		_playback.start(state_name)
+	else:
+		_playback.travel(state_name)
 	_current_state = state_name
 
 

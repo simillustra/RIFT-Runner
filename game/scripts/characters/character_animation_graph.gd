@@ -15,6 +15,8 @@ const STATE_FALLING: StringName = &"Falling"
 const STATE_LANDING: StringName = &"Landing"
 const STATE_HIT_REACT: StringName = &"HitReact"
 
+const PLAYABLE_STATES: Array[StringName] = [STATE_IDLE, STATE_MOVE, STATE_JUMP_START, STATE_RISING, STATE_FALLING, STATE_LANDING, STATE_HIT_REACT]
+
 const MOVE_BLEND_IDLE_POINT := Vector2.ZERO
 const MOVE_BLEND_FORWARD_POINT := Vector2(0.0, 1.0)
 const MOVE_BLEND_BACKWARD_POINT := Vector2(0.0, -1.0)
@@ -35,19 +37,13 @@ static func create_state_machine(profile: AnimationProfile) -> AnimationNodeStat
 	machine.add_node(STATE_LANDING, _animation_node(profile.get_clip(&"landing")), Vector2(360.0, 360.0))
 	machine.add_node(STATE_HIT_REACT, _animation_node(profile.get_clip(&"hit_react")), Vector2(600.0, 0.0))
 	_add_transition(machine, START_NODE, STATE_IDLE)
-	_add_transition(machine, STATE_IDLE, STATE_MOVE)
-	_add_transition(machine, STATE_MOVE, STATE_IDLE)
-	_add_transition(machine, STATE_IDLE, STATE_JUMP_START)
-	_add_transition(machine, STATE_MOVE, STATE_JUMP_START)
-	_add_transition(machine, STATE_JUMP_START, STATE_RISING)
-	_add_transition(machine, STATE_RISING, STATE_FALLING)
-	_add_transition(machine, STATE_FALLING, STATE_LANDING)
-	_add_transition(machine, STATE_LANDING, STATE_IDLE)
-	_add_transition(machine, STATE_LANDING, STATE_MOVE)
-	_add_transition(machine, STATE_IDLE, STATE_HIT_REACT)
-	_add_transition(machine, STATE_MOVE, STATE_HIT_REACT)
-	_add_transition(machine, STATE_HIT_REACT, STATE_IDLE)
-	_add_transition(machine, STATE_HIT_REACT, STATE_MOVE)
+	# The authoritative snapshot can skip any phase (short jumps, ledge falls,
+	# hit interruptions, or a new jump during landing). Never let travel()
+	# route such requests through unrelated clips before reaching the target.
+	for from_state: StringName in PLAYABLE_STATES:
+		for to_state: StringName in PLAYABLE_STATES:
+			if from_state != to_state:
+				_add_transition(machine, from_state, to_state)
 	return machine
 
 static func validate_state_machine(machine: AnimationNodeStateMachine) -> PackedStringArray:
@@ -55,12 +51,17 @@ static func validate_state_machine(machine: AnimationNodeStateMachine) -> Packed
 	if machine == null:
 		errors.append("Animation state machine is null.")
 		return errors
-	var required_nodes: Array[StringName] = [STATE_IDLE, STATE_MOVE, STATE_JUMP_START, STATE_RISING, STATE_FALLING, STATE_LANDING, STATE_HIT_REACT]
-	for state_name: StringName in required_nodes:
+	for state_name: StringName in PLAYABLE_STATES:
 		if not machine.has_node(state_name):
 			errors.append("Animation state machine is missing state %s." % String(state_name))
 	if not machine.has_transition(START_NODE, STATE_IDLE):
 		errors.append("Animation state machine must connect Start to Idle.")
+	for from_state: StringName in PLAYABLE_STATES:
+		for to_state: StringName in PLAYABLE_STATES:
+			if from_state != to_state and not machine.has_transition(from_state, to_state):
+				errors.append("Missing direct transition %s -> %s." % [from_state, to_state])
+	if not machine.has_node(STATE_MOVE):
+		return errors
 	var move_node := machine.get_node(STATE_MOVE) as AnimationNodeBlendSpace2D
 	if move_node == null:
 		errors.append("Move state must use AnimationNodeBlendSpace2D.")
@@ -85,6 +86,7 @@ static func _create_move_blend_space(profile: AnimationProfile) -> AnimationNode
 	blend_space.min_space = Vector2(-1.0, -1.0)
 	blend_space.max_space = Vector2(1.0, 1.0)
 	blend_space.snap = Vector2(0.05, 0.05)
+	blend_space.sync = true
 	blend_space.add_blend_point(_animation_node(profile.get_clip(&"idle")), MOVE_BLEND_IDLE_POINT)
 	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_forward")), MOVE_BLEND_FORWARD_POINT)
 	blend_space.add_blend_point(_animation_node(profile.get_directional_clip(&"move_backward")), MOVE_BLEND_BACKWARD_POINT)
@@ -100,4 +102,5 @@ static func _animation_node(clip_name: StringName) -> AnimationNodeAnimation:
 static func _add_transition(machine: AnimationNodeStateMachine, from_state: StringName, to_state: StringName) -> void:
 	var transition := AnimationNodeStateMachineTransition.new()
 	transition.xfade_time = 0.12
+	transition.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
 	machine.add_transition(from_state, to_state, transition)
