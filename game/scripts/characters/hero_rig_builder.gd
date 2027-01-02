@@ -3,7 +3,7 @@ class_name HeroRigBuilder
 ## RR-004 D7.3 shared, offline and transactional same-rig asset assembly.
 ## Hero-specific wrappers provide identity, file manifests and preview choices.
 
-const ACTOR := preload("res://game/scenes/characters/character_actor.tscn")
+const ACTOR_PATH := "res://game/scenes/characters/character_actor.tscn"
 const HIP_BONE := &"mixamorig_Hips"
 const COMMON_FILES := {
 	"locomotion/walk.fbx": "walk",
@@ -41,11 +41,21 @@ static func standard_clip_files(idle_file: String, ability: String) -> Dictionar
 ## The caller owns the returned actor. On unavailable/invalid assets a playable
 ## no-rig actor is returned, with actionable errors; no partial rig is attached.
 static func create_actor(errors: PackedStringArray, asset_root: String, model_file: String, hero: CharacterDefinition, profile: AnimationProfile, visual_name: String, required_files: Dictionary, optional_files: Dictionary = {}, hidden_mesh_tokens: PackedStringArray = PackedStringArray()) -> CharacterActor:
-	var actor := ACTOR.instantiate() as CharacterActor
-	actor.definition = hero
+	var actor_scene := load(ACTOR_PATH) as PackedScene
+	if actor_scene == null:
+		errors.append("CharacterActor scene could not load: " + ACTOR_PATH)
+		return null
+	var instance := actor_scene.instantiate()
+	var actor := instance as CharacterActor
+	if actor == null:
+		if instance != null:
+			instance.free()
+		errors.append("CharacterActor scene has an invalid root type.")
+		return null
 	if hero == null or profile == null or hero.character_id != profile.profile_id:
-		errors.append("Hero and production profile must have matching IDs.")
+		errors.append("Hero definition/profile failed typed runtime load or have mismatched IDs.")
 		return actor
+	actor.definition = hero
 	var model_path := asset_root.path_join(model_file)
 	if not ResourceLoader.exists(model_path, "PackedScene"):
 		errors.append("Hero model missing or not imported: " + model_path)

@@ -5,13 +5,13 @@ class_name VanguardRigBuilder
 
 const ASSET_ROOT := "res://game/assets/characters/vanguard"
 const MODEL_FILE := "model/vanguard.fbx"
-const PROFILE := preload("res://game/resources/animation_profiles/vanguard_production_profile.tres")
-const HERO := preload("res://game/resources/characters/heroes/vanguard.tres")
+const PROFILE_PATH := "res://game/resources/animation_profiles/vanguard_production_profile.tres"
+const HERO_PATH := "res://game/resources/characters/heroes/vanguard.tres"
 const HIP_BONE := HeroRigBuilder.HIP_BONE
 const LOOPING := HeroRigBuilder.LOOPING
 
 static func create_actor(errors: PackedStringArray, asset_root: String = ASSET_ROOT) -> CharacterActor:
-	return HeroRigBuilder.create_actor(errors, asset_root, MODEL_FILE, HERO, PROFILE, "VanguardVisual", HeroRigBuilder.standard_clip_files("Idle.fbx", "ability_bulwark"), {}, PackedStringArray(["Bow", "Arrow"]))
+	return HeroRigBuilder.create_actor(errors, asset_root, MODEL_FILE, load(HERO_PATH) as CharacterDefinition, load(PROFILE_PATH) as AnimationProfile, "VanguardVisual", HeroRigBuilder.standard_clip_files("Idle.fbx", "ability_bulwark"), {}, PackedStringArray(["Bow", "Arrow"]))
 
 
 ## Kept for compatibility with D7.2 tests and callers.

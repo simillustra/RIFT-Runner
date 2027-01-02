@@ -9,7 +9,10 @@ func _run() -> void:
 	var errors := PackedStringArray()
 	var actor := PhantomRigBuilder.create_actor(errors, "res://tests/no_phantom_assets")
 	_check(actor != null and not errors.is_empty(), "missing pack returns fallback with diagnostic")
-	_check(actor.definition.character_id == &"phantom", "fallback retains Phantom identity")
+	if actor == null:
+		quit(1)
+		return
+	_check(actor.definition != null and actor.definition.character_id == &"phantom", "fallback retains Phantom identity")
 	root.add_child(actor)
 	_check(not (actor.get_node("AnimationIntegration") as CharacterAnimationIntegration).is_integration_enabled(), "missing pack cannot mount partial rig")
 	actor.queue_free()
@@ -27,10 +30,18 @@ func _run() -> void:
 	for clip: Variant in manifest.values():
 		available.append(String(clip))
 	available.append("move")
-	var profile := PhantomRigBuilder.PROFILE as AnimationProfile
+	var profile := load(PhantomRigBuilder.PROFILE_PATH) as AnimationProfile
+	_check(profile != null, "production profile loads as AnimationProfile")
+	if profile == null:
+		quit(1)
+		return
 	_check(profile.validate(available).is_empty(), "Phantom production profile maps the required library")
 	_check(profile.profile_id == &"phantom" and profile.rig_profile_id == &"humanoid_phantom", "Phantom profile preserves distinct identity")
 	var graph := CharacterAnimationGraph.create_state_machine(profile)
+	_check(graph != null, "production graph created")
+	if graph == null:
+		quit(1)
+		return
 	var blend := graph.get_node(CharacterAnimationGraph.STATE_MOVE) as AnimationNodeBlendSpace2D
 	var expected := [&"idle", &"move_forward", &"move_backward", &"move_left", &"move_right"]
 	for i: int in range(expected.size()):
