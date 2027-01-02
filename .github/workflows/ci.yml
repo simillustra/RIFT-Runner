@@ -149,3 +149,36 @@ jobs:
       - name: Verify isolated QA packaging
         timeout-minutes: 2
         run: python tests/prepare_mobile_animation_qa_test.py
+
+  newer-godot-input-compatibility:
+    name: Godot 4.7.2 input compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install pinned Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine_dir="$RUNNER_TEMP/godot-4.7.2"
+          mkdir -p "$engine_dir"
+          curl --fail --location --retry 3 --max-time 180 \
+            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+            -o "$engine_dir/godot.zip"
+          unzip -q "$engine_dir/godot.zip" -d "$engine_dir"
+          chmod +x "$engine_dir/Godot_v4.7.2-stable_linux.x86_64"
+          echo "GODOT_BIN=$engine_dir/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Verify exact compatibility engine
+        run: |
+          version="$("$GODOT_BIN" --version)"
+          echo "$version"
+          [[ "$version" == 4.7.2.stable.* ]]
+      - name: Import project and register global script classes
+        run: bash scripts/ci/run_godot_ci.sh --headless --editor --path . --quit
+      - name: Run headless smoke test
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/smoke_test.gd
+      - name: Run mobile input contract test
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/mobile_input_contract_test.gd
+      - name: Run virtual joystick regression
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/virtual_joystick_test.gd
