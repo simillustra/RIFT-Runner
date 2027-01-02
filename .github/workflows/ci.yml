@@ -65,6 +65,9 @@ jobs:
       - name: Run RR-004 D7.5 directional animation and actual transition suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/animation_directional_transitions_d75_test.gd
+      - name: Run RR-004 D7.6 mobile QA sampler and scene contract suite
+        timeout-minutes: 2
+        run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/mobile_animation_benchmark_d76_test.gd
       - name: Run hero animation profile test suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/hero_animation_profile_test.gd
@@ -131,3 +134,18 @@ jobs:
       - name: Run RR-008 D6 tactical encounter test suite
         timeout-minutes: 2
         run: bash scripts/ci/run_godot_ci.sh --headless --path . --script res://tests/encounter_tactical_coordination_d6_test.gd
+
+  mobile-qa-preparation:
+    name: RR-004 D7.6 mobile QA preparation contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify isolated QA packaging
+        timeout-minutes: 2
+        run: python tests/prepare_mobile_animation_qa_test.py
