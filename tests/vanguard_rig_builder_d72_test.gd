@@ -18,6 +18,8 @@ func _run() -> void:
 	actor.queue_free()
 	await process_frame
 
+	_verify_mesh_filter()
+
 	var source_root := Node3D.new()
 	var source_skeleton := Skeleton3D.new()
 	source_skeleton.name = "SourceSkeleton"
@@ -80,3 +82,37 @@ func _check(condition: bool, description: String) -> void:
 	else:
 		failures += 1
 		push_error("FAIL: " + description)
+
+
+func _verify_mesh_filter() -> void:
+	var rig := Node3D.new()
+	# Reproduce the supplied FBX's misleading labels independently of importer.
+	var body := _mesh_fixture(rig, "Erika_Archer_Arrow_Mesh", ["Akai_MAT1"])
+	var bow := _mesh_fixture(rig, "Erika_Archer_Body_Mesh", ["Bow_MAT"])
+	var arrow := _mesh_fixture(rig, "Erika_Archer_Eyes_Mesh", ["Arrow_MAT"])
+	var eyes := _mesh_fixture(rig, "Erika_Archer_Bow_Mesh", ["EyeSpec_MAT1"])
+	var mixed := _mesh_fixture(rig, "Mixed", ["Bow_MAT", "Body_MAT1"])
+	var unknown := _mesh_fixture(rig, "Unclassified_Arrow", [""])
+	var unmatched := _mesh_fixture(rig, "Similar", ["Bow_MAT_extra"])
+	HeroRigBuilder.hide_equipment_meshes(rig, PackedStringArray(VanguardRigBuilder.EQUIPMENT_MATERIALS))
+	_check(body.visible and eyes.visible, "mislabelled body and eye meshes remain visible")
+	_check(not bow.visible and not arrow.visible, "actual bow and arrow materials are hidden")
+	_check(mixed.visible, "mixed equipment and body mesh is preserved")
+	_check(unknown.visible and unmatched.visible, "unknown and similar material names are preserved")
+	rig.free()
+
+func _mesh_fixture(parent: Node3D, label: String, materials: Array[String]) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	var mesh := ArrayMesh.new()
+	for material_name: String in materials:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var material := StandardMaterial3D.new()
+		material.resource_name = material_name
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	instance.mesh = mesh
+	parent.add_child(instance)
+	return instance
